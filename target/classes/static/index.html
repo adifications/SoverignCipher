@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html class="dark" lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Sovereign Cipher — Crime Reporting System</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;700;800&family=Inter:wght@400;500;600&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+    tailwind.config = {
+        darkMode: "class",
+        theme: {
+            extend: {
+                colors: {
+                    "surface-container-highest": "#1c253e",
+                    "surface-container-lowest": "#000000",
+                    "primary-dim": "#00e2ee",
+                    "primary-fixed": "#00f1fe",
+                    "surface-container-low": "#0c1326",
+                    "background": "#070d1f",
+                    "surface-container": "#11192e",
+                    "outline": "#6f758b",
+                    "outline-variant": "#41475b",
+                    "tertiary": "#699cff",
+                    "secondary": "#ac8aff",
+                    "on-surface": "#dfe4fe",
+                    "on-surface-variant": "#a5aac2",
+                    "surface-container-high": "#171f36",
+                    "error": "#ff716c",
+                    "secondary-dim": "#8455ef",
+                    "surface": "#070d1f",
+                    "on-primary": "#005f64",
+                    "surface-variant": "#1c253e",
+                    "primary": "#99f7ff",
+                    "primary-container": "#00f1fe",
+                },
+                fontFamily: {
+                    "headline": ["Manrope"],
+                    "body": ["Inter"],
+                    "label": ["Space Grotesk"]
+                },
+                borderRadius: {"DEFAULT": "0.125rem", "lg": "0.25rem", "xl": "0.5rem", "full": "0.75rem"},
+            },
+        },
+    }
+</script>
+<style>
+    .material-symbols-outlined { font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24; }
+    .ease-out-expo { transition-timing-function: cubic-bezier(0.19, 1, 0.22, 1); }
+
+    /* FIX: removed overflow:hidden so the page can scroll */
+    body {
+        background-color: #070d1f;
+        color: #dfe4fe;
+        font-family: 'Inter', sans-serif;
+        min-height: 100vh;
+        overflow-x: hidden;
+    }
+    .bg-grid {
+        background-image:
+            linear-gradient(rgba(153,247,255,0.03) 1px, transparent 1px),
+            linear-gradient(90deg, rgba(153,247,255,0.03) 1px, transparent 1px);
+        background-size: 48px 48px;
+    }
+    .center-glow {
+        position: fixed; top: 50%; left: 50%;
+        transform: translate(-50%, -50%);
+        width: 800px; height: 800px;
+        background: radial-gradient(ellipse at center, rgba(0,226,238,0.04) 0%, transparent 70%);
+        pointer-events: none; z-index: 0;
+    }
+    .portal-card {
+        background: rgba(17, 25, 46, 0.7);
+        border: 1px solid rgba(153, 247, 255, 0.08);
+        backdrop-filter: blur(24px);
+        transition: all 0.5s cubic-bezier(0.19, 1, 0.22, 1);
+        position: relative; overflow: hidden; cursor: pointer;
+    }
+    .portal-card::before {
+        content: ''; position: absolute; inset: 0;
+        background: linear-gradient(135deg, rgba(153,247,255,0.0) 0%, rgba(153,247,255,0.03) 100%);
+        opacity: 0; transition: opacity 0.5s ease;
+    }
+    .portal-card:hover::before { opacity: 1; }
+    .portal-card:hover {
+        border-color: rgba(153, 247, 255, 0.25);
+        transform: translateY(-4px);
+        box-shadow: 0 24px 60px rgba(0,0,0,0.5), 0 0 40px rgba(153,247,255,0.05);
+    }
+    .portal-card-admin:hover {
+        border-color: rgba(172, 138, 255, 0.25);
+        box-shadow: 0 24px 60px rgba(0,0,0,0.5), 0 0 40px rgba(172,138,255,0.05);
+    }
+    .portal-icon-wrap {
+        width: 72px; height: 72px; border-radius: 16px;
+        display: flex; align-items: center; justify-content: center;
+        transition: all 0.4s ease;
+    }
+    .portal-card:hover .portal-icon-wrap { transform: scale(1.08); }
+    .enter-btn {
+        border: 1px solid rgba(153,247,255,0.2);
+        background: rgba(153,247,255,0.05);
+        color: #99f7ff;
+        transition: all 0.35s cubic-bezier(0.19, 1, 0.22, 1);
+        font-family: 'Space Grotesk', sans-serif;
+        font-size: 11px; letter-spacing: 0.15em;
+        text-transform: uppercase; font-weight: 700;
+    }
+    .enter-btn:hover {
+        background: rgba(153,247,255,0.12);
+        border-color: rgba(153,247,255,0.5);
+        box-shadow: 0 0 20px rgba(153,247,255,0.15);
+    }
+    .enter-btn-admin {
+        border-color: rgba(172,138,255,0.2);
+        background: rgba(172,138,255,0.05);
+        color: #ac8aff;
+    }
+    .enter-btn-admin:hover {
+        background: rgba(172,138,255,0.12);
+        border-color: rgba(172,138,255,0.5);
+        box-shadow: 0 0 20px rgba(172,138,255,0.15);
+    }
+
+    /* FIX: divider uses flex:1 so it stretches to match card height */
+    .divider-col {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: 0 2rem;
+        align-self: stretch;
+    }
+    .divider-line {
+        width: 1px;
+        flex: 1;
+        background: linear-gradient(to bottom, transparent, rgba(153,247,255,0.15) 30%, rgba(153,247,255,0.15) 70%, transparent);
+    }
+
+    @keyframes pulse-glow {
+        0%   { box-shadow: 0 0 0 0 rgba(0, 226, 238, 0.5); }
+        70%  { box-shadow: 0 0 0 8px rgba(0, 226, 238, 0); }
+        100% { box-shadow: 0 0 0 0 rgba(0, 226, 238, 0); }
+    }
+    .live-dot { animation: pulse-glow 2s infinite; }
+    @keyframes fade-up {
+        from { opacity: 0; transform: translateY(20px); }
+        to   { opacity: 1; transform: translateY(0); }
+    }
+    .anim-1 { animation: fade-up 0.7s ease forwards; }
+    .anim-2 { animation: fade-up 0.7s 0.1s ease both; }
+    .anim-3 { animation: fade-up 0.7s 0.2s ease both; }
+    .anim-4 { animation: fade-up 0.7s 0.3s ease both; }
+    .anim-5 { animation: fade-up 0.7s 0.4s ease both; }
+</style>
+</head>
+<body class="bg-grid">
+
+<div class="center-glow"></div>
+
+<!-- Top Bar -->
+<header class="relative z-10 w-full flex justify-between items-center px-10 py-6">
+    <div class="flex items-center gap-3 anim-1">
+        <span class="material-symbols-outlined text-primary text-xl"
+              style="font-variation-settings:'FILL' 1,'wght' 400,'GRAD' 0,'opsz' 24;">shield_lock</span>
+        <span class="font-headline font-black text-base tracking-widest text-on-surface uppercase">Sovereign Cipher</span>
+    </div>
+    <div class="flex items-center gap-6 anim-1">
+        <div class="flex items-center gap-2">
+            <div class="w-2 h-2 rounded-full bg-primary live-dot"></div>
+            <span class="font-label text-[10px] text-primary uppercase tracking-widest">System Operational</span>
+        </div>
+        <div class="h-4 w-px bg-outline-variant"></div>
+        <span class="font-label text-[10px] text-on-surface-variant uppercase tracking-widest">AES-256 Encrypted</span>
+    </div>
+</header>
+
+<!-- Main Content -->
+<main class="relative z-10 flex flex-col items-center justify-center py-12 px-4">
+
+    <!-- System Title -->
+    <div class="text-center mb-16 anim-2">
+        <p class="font-label text-[10px] uppercase tracking-[0.35em] text-primary/60 mb-4">Integrated Crime Reporting &amp; Investigation System</p>
+        <h1 class="font-headline font-black text-4xl md:text-5xl text-on-surface tracking-tighter mb-4">
+            Select Your Access Portal
+        </h1>
+        <p class="font-body text-sm text-on-surface-variant max-w-md mx-auto leading-relaxed">
+            Identify your role to proceed to the appropriate interface. All sessions are end-to-end encrypted and logged.
+        </p>
+    </div>
+
+    <!-- Portal Cards Row — FIX: items-stretch so both cards are equal height -->
+    <div class="flex items-stretch gap-0 anim-3 w-full max-w-4xl">
+
+        <!-- Complainant Portal -->
+        <div class="portal-card rounded-2xl p-10 flex-1 flex flex-col gap-8 group"
+             onclick="window.location.href='reporter.html'">
+            <div class="flex items-start justify-between">
+                <div class="portal-icon-wrap bg-primary/10">
+                    <span class="material-symbols-outlined text-primary text-4xl"
+                          style="font-variation-settings:'FILL' 0,'wght' 300,'GRAD' 0,'opsz' 48;">mark_unread_chat_alt</span>
+                </div>
+                <span class="font-label text-[9px] uppercase tracking-widest text-on-surface-variant bg-surface-container-highest px-2 py-1 rounded">Public Access</span>
+            </div>
+            <div>
+                <h2 class="font-headline font-black text-2xl text-on-surface tracking-tight mb-3">Complainant Portal</h2>
+                <p class="font-body text-sm text-on-surface-variant leading-relaxed">
+                    Submit crime reports, incidents, or violations anonymously and securely. Your identity is never recorded or stored.
+                </p>
+            </div>
+            <div class="space-y-3">
+                <div class="flex items-center gap-3">
+                    <span class="material-symbols-outlined text-primary text-base">verified_user</span>
+                    <span class="font-label text-xs text-on-surface-variant">Full anonymity guaranteed</span>
+                </div>
+                <div class="flex items-center gap-3">
+                    <span class="material-symbols-outlined text-primary text-base">lock</span>
+                    <span class="font-label text-xs text-on-surface-variant">No IP or identity logging</span>
+                </div>
+                <div class="flex items-center gap-3">
+                    <span class="material-symbols-outlined text-primary text-base">vpn_key</span>
+                    <span class="font-label text-xs text-on-surface-variant">Unique tracking token issued</span>
+                </div>
+            </div>
+            <button class="enter-btn w-full py-4 rounded-lg flex items-center justify-center gap-2 mt-auto">
+                Enter Portal
+                <span class="material-symbols-outlined text-base">arrow_forward</span>
+            </button>
+        </div>
+
+        <!-- Vertical Divider — FIX: uses .divider-col for flex stretch -->
+        <div class="divider-col anim-4">
+            <div class="divider-line"></div>
+            <span class="font-label text-[9px] uppercase tracking-widest text-on-surface-variant my-4 bg-surface-container px-3 py-1.5 rounded border border-outline-variant/30 whitespace-nowrap">OR</span>
+            <div class="divider-line"></div>
+        </div>
+
+        <!-- Law Enforcement Console -->
+        <div class="portal-card portal-card-admin rounded-2xl p-10 flex-1 flex flex-col gap-8 group"
+             onclick="window.location.href='admin-login.html'">
+            <div class="flex items-start justify-between">
+                <div class="portal-icon-wrap bg-secondary/10">
+                    <span class="material-symbols-outlined text-secondary text-4xl"
+                          style="font-variation-settings:'FILL' 0,'wght' 300,'GRAD' 0,'opsz' 48;">manage_accounts</span>
+                </div>
+                <span class="font-label text-[9px] uppercase tracking-widest text-on-surface-variant bg-surface-container-highest px-2 py-1 rounded">Restricted Access</span>
+            </div>
+            <div>
+                <h2 class="font-headline font-black text-2xl text-on-surface tracking-tight mb-3">Law Enforcement Console</h2>
+                <p class="font-body text-sm text-on-surface-variant leading-relaxed">
+                    Authorised personnel only. Access investigation dashboards, manage case assignments, and review submitted reports.
+                </p>
+            </div>
+            <div class="space-y-3">
+                <div class="flex items-center gap-3">
+                    <span class="material-symbols-outlined text-secondary text-base">badge</span>
+                    <span class="font-label text-xs text-on-surface-variant">Credential authentication required</span>
+                </div>
+                <div class="flex items-center gap-3">
+                    <span class="material-symbols-outlined text-secondary text-base">folder_managed</span>
+                    <span class="font-label text-xs text-on-surface-variant">Full case management access</span>
+                </div>
+                <div class="flex items-center gap-3">
+                    <span class="material-symbols-outlined text-secondary text-base">analytics</span>
+                    <span class="font-label text-xs text-on-surface-variant">Investigation status tracking</span>
+                </div>
+            </div>
+            <button class="enter-btn enter-btn-admin w-full py-4 rounded-lg flex items-center justify-center gap-2 mt-auto">
+                Enter Console
+                <span class="material-symbols-outlined text-base">arrow_forward</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Footer note -->
+    <p class="font-label text-[10px] text-on-surface-variant/40 uppercase tracking-widest mt-12 anim-5 text-center">
+        Unauthorised access is a criminal offence · All activity is monitored and logged
+    </p>
+</main>
+
+</body>
+</html>

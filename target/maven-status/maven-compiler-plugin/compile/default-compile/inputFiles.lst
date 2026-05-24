@@ -1,0 +1,16 @@
+C:\Projects\sovereign-cipher\src\main\java\com\sovereigncipher\config\DataInitializer.java
+C:\Projects\sovereign-cipher\src\main\java\com\sovereigncipher\config\SecurityConfig.java
+C:\Projects\sovereign-cipher\src\main\java\com\sovereigncipher\controller\AdminController.java
+C:\Projects\sovereign-cipher\src\main\java\com\sovereigncipher\controller\AuthController.java
+C:\Projects\sovereign-cipher\src\main\java\com\sovereigncipher\controller\PublicReportController.java
+C:\Projects\sovereign-cipher\src\main\java\com\sovereigncipher\dto\ApiResponse.java
+C:\Projects\sovereign-cipher\src\main\java\com\sovereigncipher\dto\DashboardStats.java
+C:\Projects\sovereign-cipher\src\main\java\com\sovereigncipher\dto\LoginRequest.java
+C:\Projects\sovereign-cipher\src\main\java\com\sovereigncipher\dto\ReportResponse.java
+C:\Projects\sovereign-cipher\src\main\java\com\sovereigncipher\dto\ReportSubmitRequest.java
+C:\Projects\sovereign-cipher\src\main\java\com\sovereigncipher\dto\StatusUpdateRequest.java
+C:\Projects\sovereign-cipher\src\main\java\com\sovereigncipher\entity\CrimeReport.java
+C:\Projects\sovereign-cipher\src\main\java\com\sovereigncipher\exception\GlobalExceptionHandler.java
+C:\Projects\sovereign-cipher\src\main\java\com\sovereigncipher\repository\CrimeReportRepository.java
+C:\Projects\sovereign-cipher\src\main\java\com\sovereigncipher\service\CrimeReportService.java
+C:\Projects\sovereign-cipher\src\main\java\com\sovereigncipher\SovereignCipherApplication.java

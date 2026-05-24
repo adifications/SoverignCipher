@@ -1,0 +1,710 @@
+<!DOCTYPE html>
+<html class="dark" lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Law Enforcement Console — Case Management</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;700;800&family=Inter:wght@400;500;600&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+    tailwind.config = {
+        darkMode: "class",
+        theme: {
+            extend: {
+                colors: {
+                    "inverse-on-surface": "#4f5469",
+                    "on-error-container": "#ffa8a3",
+                    "on-primary-fixed-variant": "#006065",
+                    "on-primary-container": "#00555a",
+                    "surface-container-highest": "#1c253e",
+                    "surface-container-lowest": "#000000",
+                    "on-primary-fixed": "#004145",
+                    "primary-dim": "#00e2ee",
+                    "on-tertiary": "#001e4a",
+                    "error-dim": "#d7383b",
+                    "inverse-primary": "#006a70",
+                    "primary-fixed": "#00f1fe",
+                    "on-secondary-fixed-variant": "#5f28c8",
+                    "secondary-fixed": "#dac9ff",
+                    "surface-container-low": "#0c1326",
+                    "background": "#070d1f",
+                    "surface-container": "#11192e",
+                    "tertiary-fixed-dim": "#73a2ff",
+                    "tertiary-dim": "#699cff",
+                    "outline": "#6f758b",
+                    "on-secondary-container": "#d9c8ff",
+                    "outline-variant": "#41475b",
+                    "tertiary": "#699cff",
+                    "on-secondary": "#280067",
+                    "secondary-container": "#5516be",
+                    "secondary-fixed-dim": "#ceb9ff",
+                    "tertiary-container": "#4388fd",
+                    "on-secondary-fixed": "#40009b",
+                    "on-surface": "#dfe4fe",
+                    "on-tertiary-fixed-variant": "#00377b",
+                    "secondary": "#ac8aff",
+                    "on-error": "#490006",
+                    "on-tertiary-fixed": "#00163b",
+                    "surface-container-high": "#171f36",
+                    "error": "#ff716c",
+                    "secondary-dim": "#8455ef",
+                    "error-container": "#9f0519",
+                    "inverse-surface": "#faf8ff",
+                    "surface-dim": "#070d1f",
+                    "on-tertiary-container": "#000311",
+                    "on-background": "#dfe4fe",
+                    "primary-fixed-dim": "#00e2ee",
+                    "surface": "#070d1f",
+                    "tertiary-fixed": "#8ab0ff",
+                    "on-primary": "#005f64",
+                    "surface-variant": "#1c253e",
+                    "primary": "#99f7ff",
+                    "surface-bright": "#222b47",
+                    "primary-container": "#00f1fe",
+                    "surface-tint": "#99f7ff",
+                    "on-surface-variant": "#a5aac2"
+                },
+                fontFamily: {
+                    "headline": ["Manrope"],
+                    "body": ["Inter"],
+                    "label": ["Space Grotesk"]
+                },
+                borderRadius: {"DEFAULT": "0.125rem", "lg": "0.25rem", "xl": "0.5rem", "full": "0.75rem"},
+            },
+        },
+    }
+</script>
+<style>
+    .material-symbols-outlined { font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24; }
+    .glass-panel { backdrop-filter: blur(20px); background: rgba(28,37,62,0.4); border: 1px solid rgba(153,247,255,0.1); }
+    .cyber-gradient { background: linear-gradient(135deg, #99f7ff 0%, #00f1fe 100%); }
+
+    @keyframes pulse-glow {
+        0%   { box-shadow: 0 0 0 0 rgba(0,226,238,0.4); }
+        70%  { box-shadow: 0 0 0 10px rgba(0,226,238,0); }
+        100% { box-shadow: 0 0 0 0 rgba(0,226,238,0); }
+    }
+    .secure-pulse { animation: pulse-glow 2s infinite; }
+
+    /* Skeleton shimmer */
+    @keyframes shimmer {
+        0%   { background-position: -400px 0; }
+        100% { background-position: 400px 0; }
+    }
+    .skeleton {
+        background: linear-gradient(90deg, #11192e 25%, #1c253e 50%, #11192e 75%);
+        background-size: 400px 100%;
+        animation: shimmer 1.4s infinite;
+        border-radius: 4px;
+    }
+
+    /* Detail modal */
+    #detail-modal {
+        display: none; position: fixed; inset: 0; z-index: 100;
+        background: rgba(7,13,31,0.92); backdrop-filter: blur(12px);
+        align-items: center; justify-content: center; padding: 1rem;
+    }
+    #detail-modal.show { display: flex; }
+
+    /* Toast notification */
+    #toast {
+        display: none; position: fixed; bottom: 2rem; right: 2rem; z-index: 200;
+        padding: 0.875rem 1.25rem; border-radius: 0.75rem;
+        font-family: 'Space Grotesk', sans-serif; font-size: 12px;
+        backdrop-filter: blur(12px);
+    }
+    #toast.show { display: flex; align-items: center; gap: 0.5rem; }
+    #toast.success { background: rgba(17,25,46,0.95); border: 1px solid rgba(153,247,255,0.3); color: #99f7ff; }
+    #toast.error   { background: rgba(159,5,25,0.95); border: 1px solid rgba(255,113,108,0.3); color: #ffa8a3; }
+
+    /* Stat card skeleton placeholders */
+    .stat-val { min-width: 48px; min-height: 36px; display: inline-block; }
+</style>
+</head>
+<body class="bg-background text-on-surface font-body overflow-x-hidden">
+
+<!-- ═══════════ DETAIL MODAL ═══════════ -->
+<div id="detail-modal">
+    <div class="bg-surface-container rounded-2xl border border-outline-variant/20 w-full max-w-2xl relative overflow-hidden shadow-2xl">
+        <div class="h-1 bg-gradient-to-r from-primary to-primary-container"></div>
+        <div class="p-8">
+            <div class="flex justify-between items-start mb-6">
+                <div>
+                    <p class="font-label text-[10px] text-primary/60 uppercase tracking-widest mb-1">Case Details</p>
+                    <h3 id="modal-token" class="font-headline font-black text-xl text-on-surface tracking-tight"></h3>
+                </div>
+                <div class="flex items-center gap-3">
+                    <!-- Status Changer -->
+                    <select id="modal-status-select"
+                        class="bg-surface-container-highest border border-outline-variant/30 rounded-lg text-on-surface px-3 py-2 font-label text-xs focus:ring-1 focus:ring-primary cursor-pointer">
+                        <option value="PENDING">Pending</option>
+                        <option value="ONGOING">Ongoing</option>
+                        <option value="SOLVED">Solved</option>
+                    </select>
+                    <button id="modal-status-btn" onclick="updateStatusFromModal()"
+                        class="px-4 py-2 bg-primary/10 border border-primary/30 rounded-lg text-primary font-label text-xs hover:bg-primary/20 transition-all">
+                        Update
+                    </button>
+                    <button onclick="closeModal()"
+                        class="w-8 h-8 rounded-lg border border-outline-variant/30 flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:border-outline-variant transition-all">
+                        <span class="material-symbols-outlined text-base">close</span>
+                    </button>
+                </div>
+            </div>
+            <div class="grid grid-cols-2 gap-4 mb-6">
+                <div class="bg-surface-container-low p-4 rounded-xl">
+                    <p class="font-label text-[10px] text-on-surface-variant uppercase tracking-widest mb-1">Category</p>
+                    <p id="modal-category" class="font-label text-sm font-bold text-on-surface"></p>
+                </div>
+                <div class="bg-surface-container-low p-4 rounded-xl">
+                    <p class="font-label text-[10px] text-on-surface-variant uppercase tracking-widest mb-1">Severity</p>
+                    <p id="modal-severity" class="font-label text-sm font-bold"></p>
+                </div>
+                <div class="bg-surface-container-low p-4 rounded-xl">
+                    <p class="font-label text-[10px] text-on-surface-variant uppercase tracking-widest mb-1">Incident Date</p>
+                    <p id="modal-date" class="font-label text-sm text-on-surface"></p>
+                </div>
+                <div class="bg-surface-container-low p-4 rounded-xl">
+                    <p class="font-label text-[10px] text-on-surface-variant uppercase tracking-widest mb-1">Organization / Location</p>
+                    <p id="modal-org" class="font-label text-sm text-on-surface"></p>
+                </div>
+            </div>
+            <div class="bg-surface-container-low p-4 rounded-xl">
+                <p class="font-label text-[10px] text-on-surface-variant uppercase tracking-widest mb-2">Incident Description</p>
+                <p id="modal-description" class="font-body text-sm text-on-surface leading-relaxed"></p>
+            </div>
+            <div class="mt-4 flex justify-between items-center">
+                <p id="modal-submitted" class="font-label text-[10px] text-on-surface-variant"></p>
+                <p id="modal-status-label" class="font-label text-[10px] font-bold uppercase tracking-widest"></p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ═══════════ TOAST ═══════════ -->
+<div id="toast">
+    <span class="material-symbols-outlined text-sm" id="toast-icon">check_circle</span>
+    <span id="toast-msg"></span>
+</div>
+
+<!-- ═══════════ TOP NAV ═══════════ -->
+<header class="fixed top-0 w-full h-16 z-40 bg-[#070d1f]/80 backdrop-blur-md border-b border-white/5 flex justify-between items-center px-10">
+    <div class="flex items-center gap-8">
+        <div class="flex items-center gap-3">
+            <span class="material-symbols-outlined text-primary text-lg"
+                  style="font-variation-settings:'FILL' 1,'wght' 400,'GRAD' 0,'opsz' 24;">shield_lock</span>
+            <span class="font-headline font-black text-sm tracking-widest text-cyan-300 uppercase">Sovereign Cipher</span>
+        </div>
+        <div class="h-4 w-px bg-white/10"></div>
+        <!-- Live search -->
+        <div class="relative">
+            <span class="absolute left-3 top-1/2 -translate-y-1/2 material-symbols-outlined text-slate-500 text-lg">search</span>
+            <input id="search-input"
+                   class="bg-surface-container-low border-none rounded-full pl-10 pr-4 py-1.5 text-sm text-on-surface focus:ring-1 focus:ring-cyan-500/30 w-64 font-body"
+                   placeholder="Search cases, tokens…" type="text"/>
+        </div>
+    </div>
+    <div class="flex items-center gap-6">
+        <!-- Filter dropdown -->
+        <select id="status-filter"
+            class="bg-surface-container-low border border-white/10 rounded-lg text-on-surface-variant px-3 py-1.5 font-label text-[10px] uppercase tracking-widest focus:ring-1 focus:ring-primary cursor-pointer">
+            <option value="">All Status</option>
+            <option value="PENDING">Pending</option>
+            <option value="ONGOING">Ongoing</option>
+            <option value="SOLVED">Solved</option>
+        </select>
+        <div class="h-4 w-px bg-white/10"></div>
+        <div class="flex items-center gap-3">
+            <div class="text-right">
+                <p class="text-xs font-bold text-on-surface font-headline leading-none" id="header-employee-id">— —</p>
+                <p class="text-[10px] text-cyan-400 font-label uppercase" id="header-department">Law Enforcement</p>
+            </div>
+            <div class="w-10 h-10 rounded-full bg-surface-container-highest border border-cyan-500/30 flex items-center justify-center">
+                <span class="material-symbols-outlined text-primary text-lg">person</span>
+            </div>
+        </div>
+        <button id="logout-btn" onclick="handleLogout()"
+           class="flex items-center gap-2 px-3 py-1.5 text-on-surface-variant hover:text-error text-xs font-label uppercase tracking-wider transition-colors border border-transparent hover:border-error/20 rounded">
+            <span class="material-symbols-outlined text-sm">logout</span>
+            Logout
+        </button>
+    </div>
+</header>
+
+<!-- ═══════════ MAIN CONTENT ═══════════ -->
+<main class="min-h-screen pt-16">
+    <div class="pt-10 px-10 pb-12">
+
+        <!-- Page Header -->
+        <div class="flex justify-between items-end mb-10">
+            <div>
+                <h2 class="text-4xl font-extrabold font-headline text-on-surface tracking-tighter">Case Management</h2>
+                <p class="text-on-surface-variant font-body mt-2 max-w-xl">Central management of all reported cases. All operations are encrypted end-to-end via the Sovereign protocol.</p>
+            </div>
+            <div class="flex gap-4">
+                <div class="flex items-center gap-2 px-4 py-2 bg-surface-container-low rounded-lg border border-white/5">
+                    <div class="w-2 h-2 rounded-full bg-primary secure-pulse"></div>
+                    <span class="text-[10px] font-label text-primary uppercase tracking-widest">System Integrity: 100%</span>
+                </div>
+                <div class="flex items-center gap-2 px-4 py-2 bg-surface-container-low rounded-lg border border-white/5">
+                    <span class="material-symbols-outlined text-primary text-sm"
+                          style="font-variation-settings:'FILL' 1,'wght' 400,'GRAD' 0,'opsz' 24;">lock</span>
+                    <span class="text-[10px] font-label text-primary uppercase tracking-widest">AES-256 Active</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- ── Summary Cards ── -->
+        <div class="grid grid-cols-12 gap-6 mb-10">
+
+            <!-- Solved -->
+            <div class="col-span-4 glass-panel p-6 rounded-xl flex flex-col justify-between hover:bg-white/5 transition-all duration-500">
+                <div class="flex justify-between items-start">
+                    <div class="bg-primary/10 p-3 rounded-lg text-primary">
+                        <span class="material-symbols-outlined">task_alt</span>
+                    </div>
+                    <span class="text-[10px] font-label text-on-surface-variant bg-surface-container-highest px-2 py-1 rounded">THIS QUARTER</span>
+                </div>
+                <div class="mt-6">
+                    <p class="text-3xl font-extrabold font-headline text-on-surface stat-val" id="stat-solved">
+                        <span class="skeleton w-10 h-8 block"></span>
+                    </p>
+                    <p class="text-sm font-medium text-on-surface-variant font-body">Solved Cases</p>
+                </div>
+                <div class="mt-4 w-full bg-surface-container-highest h-1 rounded-full overflow-hidden">
+                    <div class="bg-primary h-full transition-all duration-700" id="bar-solved" style="width:0%"></div>
+                </div>
+            </div>
+
+            <!-- Ongoing -->
+            <div class="col-span-4 glass-panel p-6 rounded-xl flex flex-col justify-between hover:bg-white/5 transition-all duration-500">
+                <div class="flex justify-between items-start">
+                    <div class="bg-secondary/10 p-3 rounded-lg text-secondary">
+                        <span class="material-symbols-outlined">pending_actions</span>
+                    </div>
+                    <span class="text-[10px] font-label text-on-surface-variant bg-surface-container-highest px-2 py-1 rounded">IN PROGRESS</span>
+                </div>
+                <div class="mt-6">
+                    <p class="text-3xl font-extrabold font-headline text-on-surface stat-val" id="stat-ongoing">
+                        <span class="skeleton w-10 h-8 block"></span>
+                    </p>
+                    <p class="text-sm font-medium text-on-surface-variant font-body">Ongoing Cases</p>
+                </div>
+                <div class="mt-4 w-full bg-surface-container-highest h-1 rounded-full overflow-hidden">
+                    <div class="bg-secondary h-full transition-all duration-700" id="bar-ongoing" style="width:0%"></div>
+                </div>
+            </div>
+
+            <!-- Pending -->
+            <div class="col-span-4 glass-panel p-6 rounded-xl border-error/20 flex flex-col justify-between hover:bg-error/5 transition-all duration-500">
+                <div class="flex justify-between items-start">
+                    <div class="bg-error/10 p-3 rounded-lg text-error">
+                        <span class="material-symbols-outlined">hourglass_empty</span>
+                    </div>
+                    <span class="text-[10px] font-label text-error bg-error/10 px-2 py-1 rounded uppercase tracking-widest font-bold">Awaiting Action</span>
+                </div>
+                <div class="mt-6">
+                    <p class="text-3xl font-extrabold font-headline text-error stat-val" id="stat-pending">
+                        <span class="skeleton w-10 h-8 block"></span>
+                    </p>
+                    <p class="text-sm font-medium text-on-surface-variant font-body">Pending Cases</p>
+                </div>
+                <div class="mt-4 w-full bg-surface-container-highest h-1 rounded-full overflow-hidden">
+                    <div class="bg-error h-full transition-all duration-700" id="bar-pending" style="width:0%"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ── Live Directory ── -->
+        <div class="bg-surface-container-low rounded-xl overflow-hidden">
+            <div class="px-8 py-6 border-b border-white/5 flex justify-between items-center">
+                <h3 class="text-lg font-bold font-headline">Live Directory</h3>
+                <div class="flex gap-4">
+                    <button onclick="loadReports(currentPage, currentSize)"
+                        class="flex items-center gap-2 text-xs font-label text-on-surface-variant hover:text-on-surface transition-colors">
+                        <span class="material-symbols-outlined text-sm">refresh</span> Refresh
+                    </button>
+                </div>
+            </div>
+
+            <!-- Table -->
+            <table class="w-full text-left">
+                <thead class="bg-surface-container-high/50 text-[10px] font-label uppercase tracking-[0.2em] text-on-surface-variant">
+                    <tr>
+                        <th class="px-8 py-4">Tracking Token</th>
+                        <th class="px-8 py-4">Category</th>
+                        <th class="px-8 py-4">Severity</th>
+                        <th class="px-8 py-4">Status</th>
+                        <th class="px-8 py-4 text-right">Action</th>
+                    </tr>
+                </thead>
+                <tbody id="reports-tbody" class="divide-y divide-white/5">
+                    <!-- Rows injected by JS -->
+                    <tr>
+                        <td colspan="5" class="px-8 py-12 text-center">
+                            <div class="flex flex-col items-center gap-3">
+                                <div class="skeleton w-8 h-8 rounded-full"></div>
+                                <div class="skeleton w-32 h-3"></div>
+                            </div>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <!-- Pagination -->
+            <div class="px-8 py-6 border-t border-white/5 flex justify-between items-center text-[10px] font-label uppercase tracking-widest text-on-surface-variant">
+                <p id="pagination-label">Loading…</p>
+                <div class="flex gap-2">
+                    <button id="prev-btn" onclick="changePage(-1)"
+                        class="p-2 hover:bg-white/5 rounded border border-white/10 disabled:opacity-30 transition-all" disabled>
+                        <span class="material-symbols-outlined text-sm">chevron_left</span>
+                    </button>
+                    <button id="next-btn" onclick="changePage(1)"
+                        class="p-2 hover:bg-white/5 rounded border border-white/10 disabled:opacity-30 transition-all" disabled>
+                        <span class="material-symbols-outlined text-sm">chevron_right</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</main>
+
+<script>
+    // ═══════════════════════════════════════════════════════════════
+    //  Sovereign Cipher — admin-dashboard.html
+    //  Connects to:
+    //    GET  /api/auth/me
+    //    GET  /api/admin/stats
+    //    GET  /api/admin/reports
+    //    GET  /api/admin/reports/{id}
+    //    PATCH /api/admin/reports/{id}/status
+    //    POST /api/auth/logout
+    // ═══════════════════════════════════════════════════════════════
+
+    const API_BASE    = '/api';
+    let currentPage   = 0;
+    const currentSize = 8;
+    let totalPages    = 1;
+    let currentReportId = null;
+    let searchDebounce  = null;
+
+    // ── Auth Guard ────────────────────────────────────────────────────
+    async function checkAuth() {
+        try {
+            const res = await fetch(`${API_BASE}/auth/me`, { credentials: 'include' });
+            if (!res.ok) {
+                window.location.replace('admin-login.html');
+                return false;
+            }
+            const data = await res.json();
+            if (!data.success) {
+                window.location.replace('admin-login.html');
+                return false;
+            }
+            // Populate header identity
+            const empId = sessionStorage.getItem('sc_employee_id') || data.data.employeeId || '—';
+            const dept  = sessionStorage.getItem('sc_department')  || 'Law Enforcement';
+            document.getElementById('header-employee-id').textContent = empId.toUpperCase();
+            document.getElementById('header-department').textContent  = dept;
+            return true;
+        } catch {
+            window.location.replace('admin-login.html');
+            return false;
+        }
+    }
+
+    // ── Dashboard Stats ───────────────────────────────────────────────
+    async function loadStats() {
+        try {
+            const res  = await fetch(`${API_BASE}/admin/stats`, { credentials: 'include' });
+            const data = await res.json();
+            if (!data.success) return;
+
+            const s = data.data;
+            const total = s.totalReports || 1; // avoid /0
+
+            // Animate numbers
+            animateCount('stat-solved',  s.solvedCases);
+            animateCount('stat-ongoing', s.ongoingCases);
+            animateCount('stat-pending', s.pendingCases);
+
+            // Animate progress bars
+            setTimeout(() => {
+                document.getElementById('bar-solved') .style.width = `${(s.solvedCases  / total * 100).toFixed(0)}%`;
+                document.getElementById('bar-ongoing').style.width = `${(s.ongoingCases / total * 100).toFixed(0)}%`;
+                document.getElementById('bar-pending').style.width = `${(s.pendingCases / total * 100).toFixed(0)}%`;
+            }, 100);
+
+        } catch (e) {
+            console.error('Stats fetch error:', e);
+        }
+    }
+
+    function animateCount(elementId, target) {
+        const el    = document.getElementById(elementId);
+        const start = 0;
+        const dur   = 800;
+        const step  = 16;
+        let   current = start;
+        const inc = (target / (dur / step));
+        el.innerHTML = '0';
+        const timer = setInterval(() => {
+            current = Math.min(current + inc, target);
+            el.textContent = Math.round(current).toString().padStart(2, '0');
+            if (current >= target) clearInterval(timer);
+        }, step);
+    }
+
+    // ── Reports Table ─────────────────────────────────────────────────
+    async function loadReports(page = 0, size = currentSize) {
+        currentPage = page;
+
+        const searchVal  = document.getElementById('search-input').value.trim();
+        const statusVal  = document.getElementById('status-filter').value;
+
+        let url = `${API_BASE}/admin/reports?page=${page}&size=${size}`;
+        if (searchVal) url += `&q=${encodeURIComponent(searchVal)}`;
+        if (statusVal) url += `&status=${statusVal}`;
+
+        const tbody = document.getElementById('reports-tbody');
+        tbody.innerHTML = `
+            <tr><td colspan="5" class="px-8 py-10 text-center">
+                <div class="flex flex-col items-center gap-3">
+                    <div class="skeleton w-8 h-8 rounded-full mx-auto"></div>
+                    <div class="skeleton w-36 h-3 mx-auto"></div>
+                </div>
+            </td></tr>`;
+
+        try {
+            const res  = await fetch(url, { credentials: 'include' });
+            if (res.status === 401) { window.location.replace('admin-login.html'); return; }
+            const data = await res.json();
+            if (!data.success) { showToast('Failed to load reports.', 'error'); return; }
+
+            const page_data = data.data;
+            totalPages = page_data.totalPages;
+
+            renderRows(page_data.content);
+            updatePagination(page_data.number, page_data.totalElements, size, page_data.totalPages);
+
+        } catch (e) {
+            tbody.innerHTML = `<tr><td colspan="5" class="px-8 py-10 text-center text-error font-label text-xs uppercase tracking-widest">
+                Network error. Could not fetch reports.</td></tr>`;
+        }
+    }
+
+    function renderRows(reports) {
+        const tbody = document.getElementById('reports-tbody');
+
+        if (!reports || reports.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="5" class="px-8 py-12 text-center text-on-surface-variant font-label text-xs uppercase tracking-widest">
+                No reports found.</td></tr>`;
+            return;
+        }
+
+        const statusCfg = {
+            PENDING: { color: '#a5aac2', dot: '#64748b', label: 'Pending' },
+            ONGOING: { color: '#99f7ff', dot: '#22d3ee', label: 'Investigating' },
+            SOLVED:  { color: '#6ee7b7', dot: '#34d399', label: 'Solved'  }
+        };
+        const sevCfg = {
+            LOW:      'bg-tertiary-container/20 text-tertiary',
+            MEDIUM:   'bg-secondary-container/20 text-secondary',
+            HIGH:     'bg-error-container/20 text-error',
+            CRITICAL: 'bg-error/20 text-error'
+        };
+
+        tbody.innerHTML = reports.map(r => {
+            const s   = statusCfg[r.status] || statusCfg.PENDING;
+            const sev = sevCfg[r.severity]  || sevCfg.LOW;
+            const ago = timeAgo(r.submittedAt);
+            return `
+            <tr class="hover:bg-white/[0.02] transition-colors duration-200">
+                <td class="px-8 py-5">
+                    <div class="flex items-center gap-3">
+                        <span class="material-symbols-outlined text-lg" style="color:${s.dot};">vpn_key</span>
+                        <div>
+                            <p class="text-sm font-bold font-label tracking-tight">${r.trackingToken}</p>
+                            <p class="text-[10px] text-on-surface-variant">Received: ${ago}</p>
+                        </div>
+                    </div>
+                </td>
+                <td class="px-8 py-5">
+                    <span class="text-xs font-body font-medium">${escHtml(r.category)}</span>
+                </td>
+                <td class="px-8 py-5">
+                    <span class="px-2 py-1 rounded ${sev} text-[10px] font-label font-bold uppercase tracking-widest">
+                        ${r.severity}
+                    </span>
+                </td>
+                <td class="px-8 py-5">
+                    <div class="flex items-center gap-2">
+                        <div class="w-1.5 h-1.5 rounded-full" style="background:${s.dot};"></div>
+                        <span class="text-xs font-medium font-body" style="color:${s.color};">${s.label.toUpperCase()}</span>
+                    </div>
+                </td>
+                <td class="px-8 py-5 text-right">
+                    <button onclick="openModal(${r.id})"
+                        class="text-[11px] font-label font-bold text-primary border border-primary/30 hover:bg-primary hover:text-background px-4 py-1.5 rounded transition-all">
+                        VIEW DETAILS
+                    </button>
+                </td>
+            </tr>`;
+        }).join('');
+    }
+
+    function updatePagination(pageNum, total, size, pages) {
+        const from = pageNum * size + 1;
+        const to   = Math.min((pageNum + 1) * size, total);
+        document.getElementById('pagination-label').textContent =
+            total === 0 ? 'No entries' : `Showing ${from}–${to} of ${total} entries`;
+
+        document.getElementById('prev-btn').disabled = pageNum <= 0;
+        document.getElementById('next-btn').disabled = pageNum >= pages - 1;
+    }
+
+    function changePage(direction) {
+        const next = currentPage + direction;
+        if (next < 0 || next >= totalPages) return;
+        loadReports(next, currentSize);
+    }
+
+    // ── Detail Modal ──────────────────────────────────────────────────
+    async function openModal(id) {
+        currentReportId = id;
+        document.getElementById('detail-modal').classList.add('show');
+
+        // Reset fields
+        ['modal-token','modal-category','modal-severity','modal-date',
+         'modal-org','modal-description','modal-submitted','modal-status-label']
+            .forEach(el => document.getElementById(el).textContent = '…');
+
+        try {
+            const res  = await fetch(`${API_BASE}/admin/reports/${id}`, { credentials: 'include' });
+            const data = await res.json();
+            if (!data.success) { showToast('Failed to load report details.', 'error'); return; }
+
+            const r = data.data;
+            document.getElementById('modal-token').textContent       = r.trackingToken;
+            document.getElementById('modal-category').textContent    = r.category;
+            document.getElementById('modal-date').textContent        = r.incidentDate;
+            document.getElementById('modal-org').textContent         = r.organization;
+            document.getElementById('modal-description').textContent = r.description;
+            document.getElementById('modal-submitted').textContent   =
+                r.submittedAt ? `Submitted: ${new Date(r.submittedAt).toLocaleString()}` : '';
+
+            // Severity colouring
+            const sevColors = { LOW: '#699cff', MEDIUM: '#ac8aff', HIGH: '#ff716c', CRITICAL: '#ff4040' };
+            const sevEl = document.getElementById('modal-severity');
+            sevEl.textContent  = r.severity;
+            sevEl.style.color  = sevColors[r.severity] || '#a5aac2';
+
+            // Status
+            const statusColors = { PENDING: '#a5aac2', ONGOING: '#99f7ff', SOLVED: '#6ee7b7' };
+            const statusEl = document.getElementById('modal-status-label');
+            statusEl.textContent  = r.status;
+            statusEl.style.color  = statusColors[r.status] || '#a5aac2';
+
+            // Pre-select status dropdown
+            document.getElementById('modal-status-select').value = r.status;
+
+        } catch (e) {
+            showToast('Network error loading report.', 'error');
+        }
+    }
+
+    function closeModal() {
+        document.getElementById('detail-modal').classList.remove('show');
+        currentReportId = null;
+    }
+
+    async function updateStatusFromModal() {
+        if (!currentReportId) return;
+        const newStatus = document.getElementById('modal-status-select').value;
+
+        try {
+            const res  = await fetch(`${API_BASE}/admin/reports/${currentReportId}/status`, {
+                method:      'PATCH',
+                headers:     { 'Content-Type': 'application/json' },
+                credentials: 'include',
+                body:        JSON.stringify({ status: newStatus })
+            });
+            const data = await res.json();
+            if (!data.success) { showToast(data.message || 'Update failed.', 'error'); return; }
+
+            showToast(`Case updated → ${newStatus}`, 'success');
+            closeModal();
+            // Reload both stats and table
+            loadStats();
+            loadReports(currentPage, currentSize);
+
+        } catch {
+            showToast('Network error. Status not updated.', 'error');
+        }
+    }
+
+    // Close modal on backdrop click
+    document.getElementById('detail-modal').addEventListener('click', function (e) {
+        if (e.target === this) closeModal();
+    });
+
+    // ── Logout ────────────────────────────────────────────────────────
+    async function handleLogout() {
+        try {
+            await fetch(`${API_BASE}/auth/logout`, { method: 'POST', credentials: 'include' });
+        } finally {
+            sessionStorage.clear();
+            window.location.replace('index.html');
+        }
+    }
+
+    // ── Utilities ─────────────────────────────────────────────────────
+    function escHtml(str) {
+        const d = document.createElement('div');
+        d.appendChild(document.createTextNode(str));
+        return d.innerHTML;
+    }
+
+    function timeAgo(isoDate) {
+        if (!isoDate) return '—';
+        const diff  = Date.now() - new Date(isoDate).getTime();
+        const mins  = Math.floor(diff / 60000);
+        const hours = Math.floor(mins  / 60);
+        const days  = Math.floor(hours / 24);
+        if (days  > 0) return `${days}d ago`;
+        if (hours > 0) return `${hours}h ago`;
+        if (mins  > 0) return `${mins}m ago`;
+        return 'Just now';
+    }
+
+    function showToast(msg, type = 'success') {
+        const toast = document.getElementById('toast');
+        const icon  = document.getElementById('toast-icon');
+        toast.className = `show ${type}`;
+        document.getElementById('toast-msg').textContent = msg;
+        icon.textContent = type === 'success' ? 'check_circle' : 'error';
+        clearTimeout(toast._timer);
+        toast._timer = setTimeout(() => toast.className = '', 3500);
+    }
+
+    // ── Search & Filter (debounced) ────────────────────────────────────
+    document.getElementById('search-input').addEventListener('input', () => {
+        clearTimeout(searchDebounce);
+        searchDebounce = setTimeout(() => loadReports(0, currentSize), 420);
+    });
+
+    document.getElementById('status-filter').addEventListener('change', () => {
+        loadReports(0, currentSize);
+    });
+
+    // ── Bootstrap ────────────────────────────────────────────────────
+    (async () => {
+        const authed = await checkAuth();
+        if (!authed) return;
+        await Promise.all([loadStats(), loadReports(0, currentSize)]);
+    })();
+</script>
+</body>
+</html>

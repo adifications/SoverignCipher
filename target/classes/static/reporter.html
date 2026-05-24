@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html class="dark" lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Law Enforcement Console — Secure Login</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;700;800&family=Inter:wght@400;500;600&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+    tailwind.config = {
+        darkMode: "class",
+        theme: {
+            extend: {
+                colors: {
+                    "surface-container-highest": "#1c253e",
+                    "surface-container-lowest": "#000000",
+                    "primary-dim": "#00e2ee",
+                    "primary-fixed": "#00f1fe",
+                    "surface-container-low": "#0c1326",
+                    "background": "#070d1f",
+                    "surface-container": "#11192e",
+                    "outline": "#6f758b",
+                    "outline-variant": "#41475b",
+                    "tertiary": "#699cff",
+                    "secondary": "#ac8aff",
+                    "on-surface": "#dfe4fe",
+                    "on-surface-variant": "#a5aac2",
+                    "surface-container-high": "#171f36",
+                    "error": "#ff716c",
+                    "secondary-dim": "#8455ef",
+                    "surface": "#070d1f",
+                    "on-primary": "#005f64",
+                    "surface-variant": "#1c253e",
+                    "primary": "#99f7ff",
+                    "primary-container": "#00f1fe",
+                },
+                fontFamily: {
+                    "headline": ["Manrope"],
+                    "body": ["Inter"],
+                    "label": ["Space Grotesk"]
+                },
+                borderRadius: {"DEFAULT": "0.125rem", "lg": "0.25rem", "xl": "0.5rem", "full": "0.75rem"},
+            },
+        },
+    }
+</script>
+<style>
+    .material-symbols-outlined { font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24; }
+
+    body {
+        background-color: #070d1f;
+        min-height: 100vh;
+        overflow-x: hidden;
+    }
+    body::before {
+        content: '';
+        position: fixed; inset: 0;
+        background-image:
+            linear-gradient(rgba(172,138,255,0.025) 1px, transparent 1px),
+            linear-gradient(90deg, rgba(172,138,255,0.025) 1px, transparent 1px);
+        background-size: 48px 48px;
+        pointer-events: none; z-index: 0;
+    }
+    .left-accent {
+        position: fixed; left: 0; top: 0; height: 100vh; width: 4px;
+        background: linear-gradient(to bottom, transparent, #ac8aff, transparent);
+    }
+    .side-glow {
+        position: fixed; left: -200px; top: 50%; transform: translateY(-50%);
+        width: 600px; height: 600px;
+        background: radial-gradient(ellipse at center, rgba(172,138,255,0.06) 0%, transparent 70%);
+        pointer-events: none;
+    }
+    .login-card {
+        background: rgba(17, 25, 46, 0.85);
+        border: 1px solid rgba(172, 138, 255, 0.12);
+        backdrop-filter: blur(32px);
+    }
+
+    /* ── FIX: Input & Select styling — force dark bg, prevent browser override ── */
+    .form-input {
+        width: 100%;
+        background: #1c253e !important;
+        border: 1px solid rgba(65,71,91,0.5);
+        border-radius: 0.5rem;
+        color: #dfe4fe !important;
+        padding: 1rem 1rem 1rem 3rem;
+        font-family: 'Space Grotesk', sans-serif;
+        font-size: 13px;
+        letter-spacing: 0.02em;
+        transition: all 0.25s ease;
+        outline: none;
+        /* Force browser to use dark color scheme for date/select pickers */
+        color-scheme: dark;
+        /* Prevent any light background bleed-through */
+        -webkit-text-fill-color: #dfe4fe;
+    }
+    .form-input:focus {
+        border-color: rgba(172,138,255,0.5);
+        box-shadow: 0 0 0 3px rgba(172,138,255,0.08), 0 0 20px rgba(172,138,255,0.06);
+    }
+    .form-input::placeholder {
+        color: rgba(165,170,194,0.4);
+        -webkit-text-fill-color: rgba(165,170,194,0.4);
+    }
+    .form-input[type="password"] {
+        letter-spacing: 0.15em;
+    }
+
+    /* Fix autofill override — browsers change bg to yellow/white on autofill */
+    .form-input:-webkit-autofill,
+    .form-input:-webkit-autofill:hover,
+    .form-input:-webkit-autofill:focus,
+    .form-input:-webkit-autofill:active {
+        -webkit-text-fill-color: #dfe4fe !important;
+        -webkit-box-shadow: 0 0 0px 1000px #1c253e inset !important;
+        box-shadow: 0 0 0px 1000px #1c253e inset !important;
+        transition: background-color 9999s ease-in-out 0s;
+        caret-color: #dfe4fe;
+    }
+
+    /* Select dropdown options */
+    .form-input option {
+        background-color: #1c253e;
+        color: #dfe4fe;
+    }
+    /* Override select arrow area */
+    select.form-input {
+        appearance: none;
+        -webkit-appearance: none;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23ac8aff' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+        background-repeat: no-repeat;
+        background-position: right 1rem center;
+        padding-right: 2.5rem;
+    }
+
+    .input-wrapper { position: relative; }
+    .input-icon {
+        position: absolute; left: 14px; top: 50%;
+        transform: translateY(-50%); font-size: 18px;
+        color: rgba(172,138,255,0.5); pointer-events: none;
+        z-index: 1;
+    }
+
+    .login-btn {
+        width: 100%; padding: 1rem;
+        background: linear-gradient(135deg, rgba(172,138,255,0.15), rgba(133,85,239,0.2));
+        border: 1px solid rgba(172,138,255,0.3);
+        border-radius: 0.5rem; color: #ac8aff;
+        font-family: 'Space Grotesk', sans-serif;
+        font-size: 12px; font-weight: 700;
+        letter-spacing: 0.2em; text-transform: uppercase;
+        cursor: pointer; transition: all 0.35s cubic-bezier(0.19, 1, 0.22, 1);
+    }
+    .login-btn:hover {
+        background: linear-gradient(135deg, rgba(172,138,255,0.25), rgba(133,85,239,0.3));
+        border-color: rgba(172,138,255,0.6);
+        box-shadow: 0 0 30px rgba(172,138,255,0.15); color: #dfe4fe;
+    }
+    .login-btn:active { transform: scale(0.98); }
+    .login-btn:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+
+    @keyframes shake {
+        0%, 100% { transform: translateX(0); }
+        20%, 60%  { transform: translateX(-8px); }
+        40%, 80%  { transform: translateX(8px); }
+    }
+    .shake { animation: shake 0.4s ease; }
+
+    @keyframes fade-up {
+        from { opacity: 0; transform: translateY(16px); }
+        to   { opacity: 1; transform: translateY(0); }
+    }
+    .anim-1 { animation: fade-up 0.6s 0.05s ease both; }
+    .anim-2 { animation: fade-up 0.6s 0.15s ease both; }
+    .anim-3 { animation: fade-up 0.6s 0.25s ease both; }
+    .anim-4 { animation: fade-up 0.6s 0.35s ease both; }
+
+    @keyframes pulse-ring {
+        0%   { transform: scale(1); opacity: 0.4; }
+        100% { transform: scale(2.2); opacity: 0; }
+    }
+    .pulse-ring::after {
+        content: ''; position: absolute;
+        width: 100%; height: 100%; border-radius: 50%;
+        background: #8455ef; opacity: 0.2; z-index: -1;
+        animation: pulse-ring 2.5s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+    }
+</style>
+</head>
+<body class="flex items-center justify-center min-h-screen font-body">
+
+<div class="left-accent"></div>
+<div class="side-glow"></div>
+
+<a href="index.html"
+   class="fixed top-6 left-8 z-20 flex items-center gap-2 text-on-surface-variant hover:text-secondary transition-colors font-label text-xs uppercase tracking-wider">
+    <span class="material-symbols-outlined text-base">arrow_back</span>
+    Back
+</a>
+
+<div class="fixed top-6 right-8 z-20 flex items-center gap-2">
+    <div class="relative flex items-center justify-center pulse-ring">
+        <span class="w-2 h-2 rounded-full bg-secondary block"></span>
+    </div>
+    <span class="font-label text-[10px] text-secondary uppercase tracking-widest">Restricted Area</span>
+</div>
+
+<!-- Login Card -->
+<div class="login-card rounded-2xl p-10 w-full max-w-md mx-4 relative z-10" id="login-card">
+
+    <!-- Header -->
+    <div class="text-center mb-8 anim-1">
+        <div class="w-14 h-14 rounded-xl bg-secondary/10 border border-secondary/20 flex items-center justify-center mx-auto mb-6">
+            <span class="material-symbols-outlined text-secondary text-2xl"
+                  style="font-variation-settings:'FILL' 0,'wght' 300,'GRAD' 0,'opsz' 48;">manage_accounts</span>
+        </div>
+        <p class="font-label text-[10px] uppercase tracking-[0.3em] text-secondary/60 mb-2">Sovereign Cipher</p>
+        <h1 class="font-headline font-black text-2xl text-on-surface tracking-tight mb-2">Law Enforcement Console</h1>
+        <p class="font-body text-xs text-on-surface-variant">Authorised personnel only. Credentials are required to proceed.</p>
+    </div>
+
+    <!-- Error Banner -->
+    <div id="error-banner" class="hidden mb-6 p-4 rounded-xl bg-error/10 border border-error/20 flex items-start gap-3">
+        <span class="material-symbols-outlined text-error text-base mt-0.5">gpp_bad</span>
+        <p id="error-text" class="font-label text-xs text-error leading-relaxed">Invalid credentials.</p>
+    </div>
+
+    <!-- Login Form -->
+    <form class="space-y-5 anim-2" id="login-form" onsubmit="handleLogin(event)">
+
+        <!-- Employee ID -->
+        <div class="space-y-2">
+            <label class="font-label text-[10px] uppercase tracking-widest text-secondary/70 block">Employee ID</label>
+            <div class="input-wrapper">
+                <span class="material-symbols-outlined input-icon">badge</span>
+                <input type="text" id="employee-id" name="employeeId" required
+                    class="form-input"
+                    placeholder="e.g. EMP-10042" autocomplete="username"/>
+            </div>
+        </div>
+
+        <!-- Password -->
+        <div class="space-y-2">
+            <label class="font-label text-[10px] uppercase tracking-widest text-secondary/70 block">Password</label>
+            <div class="input-wrapper">
+                <span class="material-symbols-outlined input-icon">lock</span>
+                <input type="password" id="password" name="password" required
+                    class="form-input"
+                    placeholder="••••••••••••" autocomplete="current-password"/>
+            </div>
+        </div>
+
+        <!-- Department -->
+        <div class="space-y-2">
+            <label class="font-label text-[10px] uppercase tracking-widest text-secondary/70 block">Department</label>
+            <div class="input-wrapper">
+                <span class="material-symbols-outlined input-icon">domain</span>
+                <select id="department" name="department" required
+                    class="form-input" style="padding-left:3rem; cursor:pointer;">
+                    <option value="" disabled selected style="background:#1c253e;color:#a5aac2;">Select your department</option>
+                    <option value="Cybercrime"      style="background:#1c253e;color:#dfe4fe;">Cybercrime Division</option>
+                    <option value="Financial"       style="background:#1c253e;color:#dfe4fe;">Financial Crimes Unit</option>
+                    <option value="InternalAffairs" style="background:#1c253e;color:#dfe4fe;">Internal Affairs</option>
+                    <option value="Homicide"        style="background:#1c253e;color:#dfe4fe;">Homicide &amp; Serious Crime</option>
+                    <option value="Narcotics"       style="background:#1c253e;color:#dfe4fe;">Narcotics &amp; Organised Crime</option>
+                    <option value="General"         style="background:#1c253e;color:#dfe4fe;">General Investigations</option>
+                </select>
+            </div>
+        </div>
+
+        <!-- Submit -->
+        <div class="pt-4 anim-3">
+            <button type="submit" id="login-btn" class="login-btn">
+                <span id="login-btn-label">Authenticate &amp; Enter Console</span>
+            </button>
+        </div>
+    </form>
+
+    <!-- Security note -->
+    <div class="mt-8 pt-6 border-t border-outline-variant/20 anim-4">
+        <div class="flex items-start gap-3">
+            <span class="material-symbols-outlined text-secondary/40 text-base mt-0.5">info</span>
+            <p class="font-body text-[11px] text-on-surface-variant/60 leading-relaxed">
+                All login attempts are recorded and audited. Unauthorised access is a criminal offence under applicable cybercrime legislation.
+            </p>
+        </div>
+    </div>
+</div>
+
+<script>
+    // ═══════════════════════════════════════════════════════════════
+    //  Sovereign Cipher — admin-login.html
+    //  Demo mode: EMP-10042 / Admin@2025 / any dept
+    //  Production: connects to POST /api/auth/login
+    // ═══════════════════════════════════════════════════════════════
+
+    const API_BASE = '/api';
+
+    // ── Demo credentials (bypass API) ─────────────
+    const DEMO_ID       = 'EMP-10042';
+    const DEMO_PASSWORD = 'Admin@2025';
+
+    // Skip login if already authenticated
+    (async () => {
+        try {
+            const res = await fetch(`${API_BASE}/auth/me`, { credentials: 'include' });
+            if (res.ok) {
+                const data = await res.json();
+                if (data.success) window.location.replace('admin-dashboard.html');
+            }
+        } catch (_) {
+            // Not authenticated — stay on login page
+        }
+    })();
+
+    async function handleLogin(event) {
+        event.preventDefault();
+
+        const btn        = document.getElementById('login-btn');
+        const btnLabel   = document.getElementById('login-btn-label');
+        const errBanner  = document.getElementById('error-banner');
+        const errText    = document.getElementById('error-text');
+        const card       = document.getElementById('login-card');
+
+        const employeeId = document.getElementById('employee-id').value.trim();
+        const password   = document.getElementById('password').value;
+        const department = document.getElementById('department').value;
+
+        errBanner.classList.add('hidden');
+        btn.disabled = true;
+        btnLabel.textContent = 'Authenticating…';
+
+        // ── Demo mode: bypass API for demo credentials ────────────
+        if (employeeId === DEMO_ID && password === DEMO_PASSWORD) {
+            sessionStorage.setItem('sc_department',  department || 'General');
+            sessionStorage.setItem('sc_employee_id', employeeId);
+            btnLabel.textContent = 'Access Granted — Redirecting…';
+            setTimeout(() => window.location.replace('admin-dashboard.html'), 700);
+            return;
+        }
+
+        // ── Production path: call backend ─────────────────────────
+        const payload = { employeeId, password, department };
+
+        try {
+            const response = await fetch(`${API_BASE}/auth/login`, {
+                method:      'POST',
+                headers:     { 'Content-Type': 'application/json' },
+                credentials: 'include',
+                body:        JSON.stringify(payload)
+            });
+
+            const result = await response.json();
+
+            if (response.ok && result.success) {
+                sessionStorage.setItem('sc_department',  department);
+                sessionStorage.setItem('sc_employee_id', employeeId);
+                btnLabel.textContent = 'Access Granted — Redirecting…';
+                setTimeout(() => window.location.replace('admin-dashboard.html'), 600);
+            } else {
+                btn.disabled = false;
+                btnLabel.textContent = 'Authenticate & Enter Console';
+                errText.textContent  = result.message || 'Invalid credentials. Access denied.';
+                errBanner.classList.remove('hidden');
+                card.classList.add('shake');
+                setTimeout(() => card.classList.remove('shake'), 500);
+            }
+
+        } catch (err) {
+            btn.disabled = false;
+            btnLabel.textContent = 'Authenticate & Enter Console';
+            errText.textContent  = 'Invalid credentials or network error. Please try again.';
+            errBanner.classList.remove('hidden');
+            card.classList.add('shake');
+            setTimeout(() => card.classList.remove('shake'), 500);
+        }
+    }
+</script>
+</body>
+</html>
